@@ -19,6 +19,9 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
   AlertDialog,
@@ -50,11 +53,14 @@ import {
   PlusCircle,
   Pencil,
   Trash2,
+  Filter,
+  X,
 } from "lucide-react";
 import type { InventoryItem } from "@/lib/types";
-import { normalizeTurkish } from "@/lib/utils";
+import { normalizeTurkish, cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { InventoryItemForm } from "@/components/inventory-item-form";
+import { Badge } from "@/components/ui/badge";
 
 type DepotInventoryTableProps = {
   data: InventoryItem[];
@@ -73,10 +79,14 @@ const ALL_COLUMNS = {
     J: { label: "Zimmet Sahibi", visible: true },
 };
 
+const FILTERABLE_COLUMNS: (keyof typeof ALL_COLUMNS)[] = ["A", "C", "J"];
+
+
 export function DepotInventoryTable({ data: initialData }: DepotInventoryTableProps) {
   const { toast } = useToast();
   const [inventory, setInventory] = React.useState(initialData);
   const [searchTerm, setSearchTerm] = React.useState("");
+  const [filters, setFilters] = React.useState<Record<string, string>>({});
   const [columnVisibility, setColumnVisibility] = React.useState<Record<string, boolean>>(
     Object.fromEntries(Object.entries(ALL_COLUMNS).map(([key, value]) => [key, value.visible]))
   );
@@ -91,15 +101,28 @@ export function DepotInventoryTable({ data: initialData }: DepotInventoryTablePr
   const rowsPerPage = 10;
 
   const filteredData = React.useMemo(() => {
-    const normalizedSearch = normalizeTurkish(searchTerm);
-    if (!normalizedSearch) return inventory;
+    let data = inventory;
 
-    return inventory.filter((item) => {
-      return Object.values(item).some((value) =>
-        normalizeTurkish(String(value)).includes(normalizedSearch)
-      );
-    });
-  }, [inventory, searchTerm]);
+    // Apply global search (on column B)
+    if (searchTerm) {
+        const normalizedSearch = normalizeTurkish(searchTerm);
+        data = data.filter((item) =>
+            normalizeTurkish(String(item.B)).includes(normalizedSearch)
+        );
+    }
+    
+    // Apply column filters
+    const activeFilters = Object.entries(filters).filter(([, value]) => value);
+    if (activeFilters.length > 0) {
+        data = data.filter(item => 
+            activeFilters.every(([key, value]) => 
+                normalizeTurkish(String(item[key as keyof InventoryItem])).includes(normalizeTurkish(value))
+            )
+        );
+    }
+
+    return data;
+  }, [inventory, searchTerm, filters]);
   
   const totalPages = Math.ceil(filteredData.length / rowsPerPage);
   const paginatedData = filteredData.slice((page - 1) * rowsPerPage, page * rowsPerPage);
@@ -167,6 +190,28 @@ export function DepotInventoryTable({ data: initialData }: DepotInventoryTablePr
     setEditingItem(null);
     setIsFormOpen(true);
   };
+  
+  const handleFilterChange = (key: string, value: string) => {
+    setFilters(prev => ({ ...prev, [key]: value }));
+    setPage(1);
+  }
+  
+  const clearFilter = (key: string) => {
+    setFilters(prev => {
+        const newFilters = { ...prev };
+        delete newFilters[key];
+        return newFilters;
+    });
+    setPage(1);
+  }
+  
+  const clearAllFilters = () => {
+    setFilters({});
+    setSearchTerm("");
+    setPage(1);
+  }
+
+  const activeFilterCount = Object.values(filters).filter(Boolean).length + (searchTerm ? 1 : 0);
 
   return (
     <div className="space-y-4">
@@ -208,7 +253,7 @@ export function DepotInventoryTable({ data: initialData }: DepotInventoryTablePr
 
       <div className="flex flex-col md:flex-row gap-4 justify-between">
         <Input
-          placeholder="Tüm sütunlarda ara (Türkçe karakter duyarsız)..."
+          placeholder="Taşınır tanımında ara..."
           value={searchTerm}
           onChange={(e) => {
             setSearchTerm(e.target.value);
@@ -221,22 +266,33 @@ export function DepotInventoryTable({ data: initialData }: DepotInventoryTablePr
             <PlusCircle className="mr-2 h-4 w-4" />
             Yeni Ekle
            </Button>
-           {selectedRowCount > 0 && (
-             <>
-              <Button variant="outline">
-                <Printer className="mr-2 h-4 w-4" />
-                Yazdır ({selectedRowCount})
-              </Button>
-              <Button variant="outline">
-                <FileDown className="mr-2 h-4 w-4" />
-                Dışa Aktar ({selectedRowCount})
-              </Button>
-               <Button variant="destructive" onClick={() => setIsBulkDeleteAlertOpen(true)}>
-                <Trash2 className="mr-2 h-4 w-4" />
-                Toplu Sil ({selectedRowCount})
-              </Button>
-             </>
-           )}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                <Button variant="outline" className="relative">
+                    <Filter className="mr-2 h-4 w-4" />
+                    Filtrele
+                    {activeFilterCount > 0 && <Badge variant="secondary" className="absolute -right-2 -top-2 rounded-full h-5 w-5 p-0 justify-center">{activeFilterCount}</Badge>}
+                </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-[300px]">
+                <DropdownMenuLabel>Sütunlara Göre Filtrele</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                {FILTERABLE_COLUMNS.map(key => (
+                    <DropdownMenuSub key={key}>
+                        <DropdownMenuSubTrigger>{ALL_COLUMNS[key].label}</DropdownMenuSubTrigger>
+                        <DropdownMenuSubContent>
+                            <div className="p-2">
+                               <Input 
+                                 placeholder={`${ALL_COLUMNS[key].label} için filtrele...`}
+                                 value={filters[key] || ""}
+                                 onChange={e => handleFilterChange(key, e.target.value)}
+                               />
+                            </div>
+                        </DropdownMenuSubContent>
+                    </DropdownMenuSub>
+                ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline">
@@ -259,8 +315,28 @@ export function DepotInventoryTable({ data: initialData }: DepotInventoryTablePr
               ))}
             </DropdownMenuContent>
           </DropdownMenu>
+           {activeFilterCount > 0 && <Button variant="ghost" onClick={clearAllFilters}>Filtreleri Temizle</Button>}
         </div>
       </div>
+      
+      {activeFilterCount > 0 && (
+         <div className="flex items-center gap-2 flex-wrap">
+            <p className="text-sm font-medium">Aktif Filtreler:</p>
+            {searchTerm && (
+                <Badge variant="outline" className="pr-1">
+                    Tanım: {searchTerm}
+                    <button onClick={() => setSearchTerm("")} className="ml-1 rounded-full hover:bg-muted p-0.5"><X className="h-3 w-3"/></button>
+                </Badge>
+            )}
+            {Object.entries(filters).filter(([,value]) => value).map(([key, value]) => (
+                <Badge key={key} variant="outline" className="pr-1">
+                    {ALL_COLUMNS[key as keyof typeof ALL_COLUMNS].label}: {value}
+                    <button onClick={() => clearFilter(key)} className="ml-1 rounded-full hover:bg-muted p-0.5"><X className="h-3 w-3"/></button>
+                </Badge>
+            ))}
+         </div>
+      )}
+
       <div className="rounded-md border">
         <Table>
           <TableHeader>
@@ -275,7 +351,38 @@ export function DepotInventoryTable({ data: initialData }: DepotInventoryTablePr
               {visibleColumns.map(key => (
                  <TableHead key={key}>{ALL_COLUMNS[key as keyof typeof ALL_COLUMNS].label}</TableHead>
               ))}
-              <TableHead className="w-[50px] text-right">İşlemler</TableHead>
+              <TableHead className="w-[120px] text-right">
+                <div className="flex items-center justify-end gap-2">
+                  İşlemler
+                  {selectedRowCount > 0 && (
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon" className="h-7 w-7">
+                          <MoreHorizontal />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem>
+                          <Printer className="mr-2 h-4 w-4" />
+                          Yazdır ({selectedRowCount})
+                        </DropdownMenuItem>
+                        <DropdownMenuItem>
+                          <FileDown className="mr-2 h-4 w-4" />
+                          Dışa Aktar ({selectedRowCount})
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                          className="text-destructive focus:text-destructive focus:bg-destructive/10"
+                          onClick={() => setIsBulkDeleteAlertOpen(true)}
+                        >
+                          <Trash2 className="mr-2 h-4 w-4" />
+                          Toplu Sil ({selectedRowCount})
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  )}
+                </div>
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
