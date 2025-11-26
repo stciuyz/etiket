@@ -183,6 +183,19 @@ export function InventoryItemForm({ item, onSubmit, onCancel }: InventoryItemFor
               </FormItem>
             )}
           />
+          <FormField
+            control={form.control}
+            name="F"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Bütçe Türü</FormLabel>
+                <FormControl>
+                  <Input placeholder="Örn: Sermaye Gideri" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
         </div>
         <div className="flex justify-end gap-2 pt-4">
           <Button type="button" variant="outline" onClick={onCancel}>
@@ -194,4 +207,3 @@ export function InventoryItemForm({ item, onSubmit, onCancel }: InventoryItemFor
     </Form>
   );
 }
-    

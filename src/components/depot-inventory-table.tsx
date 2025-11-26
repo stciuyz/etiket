@@ -58,7 +58,7 @@ import {
   X,
 } from "lucide-react";
 import type { InventoryItem } from "@/lib/types";
-import { normalizeTurkish, cn } from "@/lib/utils";
+import { normalizeTurkish } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { InventoryItemForm } from "@/components/inventory-item-form";
 import { Badge } from "@/components/ui/badge";
@@ -71,14 +71,14 @@ type DepotInventoryTableProps = {
 const ALL_COLUMNS = {
     depotName: { label: "Depo", visible: true, filterable: true },
     A: { label: "Taşınır Listesi", visible: true, filterable: true },
-    B: { label: "Taşınır Tanımı", visible: true, filterable: false },
+    B: { label: "Taşınır Tanımı", visible: true, filterable: true },
     C: { label: "Marka", visible: true, filterable: true },
-    D: { label: "Model", visible: true, filterable: false },
-    E: { label: "Seri No", visible: true, filterable: false },
-    F: { label: "Bütçe Türü", visible: false, filterable: false },
-    G: { label: "Sicil No", visible: false, filterable: false },
-    H: { label: "Künye No", visible: true, filterable: false },
-    I: { label: "Fiyat", visible: true, filterable: false },
+    D: { label: "Model", visible: true, filterable: true },
+    E: { label: "Seri No", visible: true, filterable: true },
+    F: { label: "Bütçe Türü", visible: false, filterable: true },
+    G: { label: "Sicil No", visible: false, filterable: true },
+    H: { label: "Künye No", visible: true, filterable: true },
+    I: { label: "Fiyat", visible: true, filterable: false }, // Fiyat için metin araması mantıksız
     J: { label: "Zimmet Sahibi", visible: true, filterable: true },
 };
 
@@ -93,12 +93,12 @@ export function DepotInventoryTable({ data: initialData, isGlobal = false }: Dep
   const [searchTerm, setSearchTerm] = React.useState("");
   const [filters, setFilters] = React.useState<Record<string, string>>({});
   
-  const initialVisibility = Object.fromEntries(
+  const initialVisibility = React.useMemo(() => Object.fromEntries(
       Object.entries(ALL_COLUMNS).map(([key, value]) => [
           key,
           key === 'depotName' ? isGlobal : value.visible
       ])
-  );
+  ), [isGlobal]);
   
   const [columnVisibility, setColumnVisibility] = React.useState<Record<string, boolean>>(initialVisibility);
   const [rowSelection, setRowSelection] = React.useState<Record<string, boolean>>({});
@@ -108,22 +108,29 @@ export function DepotInventoryTable({ data: initialData, isGlobal = false }: Dep
   const [itemToDelete, setItemToDelete] = React.useState<string | null>(null);
   const [isBulkDeleteAlertOpen, setIsBulkDeleteAlertOpen] = React.useState(false);
 
+  const visibleColumns = React.useMemo(() => 
+    Object.keys(columnVisibility).filter(key => columnVisibility[key]),
+    [columnVisibility]
+  );
 
   const rowsPerPage = 10;
 
   const filteredData = React.useMemo(() => {
     let data = inventory;
 
-    // Apply global search (on column B)
-    if (searchTerm) {
+    // Apply global search across all visible columns
+    if (searchTerm.length >= 4) {
         const normalizedSearch = normalizeTurkish(searchTerm);
         data = data.filter((item) =>
-            normalizeTurkish(String(item.B)).includes(normalizedSearch)
+            visibleColumns.some(colKey => {
+                const value = item[colKey as keyof InventoryItem];
+                return normalizeTurkish(String(value)).includes(normalizedSearch);
+            })
         );
     }
     
-    // Apply column filters
-    const activeFilters = Object.entries(filters).filter(([, value]) => value);
+    // Apply column-specific filters
+    const activeFilters = Object.entries(filters).filter(([, value]) => value && value.length >= 4);
     if (activeFilters.length > 0) {
         data = data.filter(item => 
             activeFilters.every(([key, value]) => 
@@ -133,7 +140,7 @@ export function DepotInventoryTable({ data: initialData, isGlobal = false }: Dep
     }
 
     return data;
-  }, [inventory, searchTerm, filters]);
+  }, [inventory, searchTerm, filters, visibleColumns]);
   
   const totalPages = Math.ceil(filteredData.length / rowsPerPage);
   const paginatedData = filteredData.slice((page - 1) * rowsPerPage, page * rowsPerPage);
@@ -153,11 +160,6 @@ export function DepotInventoryTable({ data: initialData, isGlobal = false }: Dep
   const selectedRowCount = Object.values(rowSelection).filter(Boolean).length;
   const isPageAllSelected = paginatedData.length > 0 && paginatedData.every(item => rowSelection[item.id]);
 
-  const visibleColumns = React.useMemo(() => 
-    Object.keys(columnVisibility).filter(key => columnVisibility[key]),
-    [columnVisibility]
-  );
-  
   const handleDelete = (itemId: string) => {
     setInventory(prev => prev.filter(item => item.id !== itemId));
     toast({
@@ -222,7 +224,9 @@ export function DepotInventoryTable({ data: initialData, isGlobal = false }: Dep
     setPage(1);
   }
 
-  const activeFilterCount = Object.values(filters).filter(Boolean).length + (searchTerm ? 1 : 0);
+  const activeFilterCount = 
+    (searchTerm.length >= 4 ? 1 : 0) + 
+    Object.values(filters).filter(v => v && v.length >= 4).length;
 
   return (
     <div className="space-y-4">
@@ -264,7 +268,7 @@ export function DepotInventoryTable({ data: initialData, isGlobal = false }: Dep
 
       <div className="flex flex-col md:flex-row gap-4 justify-between">
         <Input
-          placeholder="Taşınır tanımında ara..."
+          placeholder="Tüm sütunlarda ara (en az 4 karakter)..."
           value={searchTerm}
           onChange={(e) => {
             setSearchTerm(e.target.value);
@@ -286,7 +290,7 @@ export function DepotInventoryTable({ data: initialData, isGlobal = false }: Dep
                 </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-[300px]">
-                <DropdownMenuLabel>Sütunlara Göre Filtrele</DropdownMenuLabel>
+                <DropdownMenuLabel>Sütunlara Göre Filtrele (en az 4 krk.)</DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 {FILTERABLE_COLUMNS.map(key => (
                     <DropdownMenuSub key={key}>
@@ -336,13 +340,13 @@ export function DepotInventoryTable({ data: initialData, isGlobal = false }: Dep
       {activeFilterCount > 0 && (
          <div className="flex items-center gap-2 flex-wrap">
             <p className="text-sm font-medium">Aktif Filtreler:</p>
-            {searchTerm && (
+            {searchTerm.length >= 4 && (
                 <Badge variant="outline" className="pr-1">
-                    Tanım: {searchTerm}
+                    Genel Arama: {searchTerm}
                     <button onClick={() => setSearchTerm("")} className="ml-1 rounded-full hover:bg-muted p-0.5"><X className="h-3 w-3"/></button>
                 </Badge>
             )}
-            {Object.entries(filters).filter(([,value]) => value).map(([key, value]) => (
+            {Object.entries(filters).filter(([,value]) => value && value.length >=4).map(([key, value]) => (
                 <Badge key={key} variant="outline" className="pr-1">
                     {ALL_COLUMNS[key as keyof typeof ALL_COLUMNS].label}: {value}
                     <button onClick={() => clearFilter(key)} className="ml-1 rounded-full hover:bg-muted p-0.5"><X className="h-3 w-3"/></button>
@@ -420,6 +424,9 @@ export function DepotInventoryTable({ data: initialData, isGlobal = false }: Dep
                                  </Link>
                              </TableCell>
                          );
+                     }
+                     if (key === 'I' && typeof cellValue === 'number') {
+                        return <TableCell key={key}>{cellValue.toLocaleString('tr-TR', { style: 'currency', currency: 'TRY' })}</TableCell>
                      }
                      return <TableCell key={key}>{cellValue}</TableCell>
                   })}
