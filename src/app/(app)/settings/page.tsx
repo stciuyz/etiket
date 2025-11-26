@@ -112,7 +112,7 @@ export default function SettingsPage() {
               <CardHeader>
                 <CardTitle>Yeni Kullanıcı Ekle</CardTitle>
                 <CardDescription>
-                  Sisteme yeni bir kullanıcı ekleyin ve oturum açma zaman aralığını belirleyin.
+                  Sisteme yeni bir kullanıcı ekleyin ve rolünü belirleyin.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -123,6 +123,18 @@ export default function SettingsPage() {
                  <div className="space-y-2">
                   <Label htmlFor="password">Geçici Parola</Label>
                   <Input id="password" type="password" />
+                </div>
+                <div className="space-y-2">
+                    <Label htmlFor="role-select">Kullanıcı Rolü</Label>
+                    <Select defaultValue="user">
+                        <SelectTrigger id="role-select">
+                        <SelectValue placeholder="Bir rol seçin..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="user">User</SelectItem>
+                            <SelectItem value="admin">Admin</SelectItem>
+                        </SelectContent>
+                    </Select>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
