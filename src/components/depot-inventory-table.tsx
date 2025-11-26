@@ -15,12 +15,10 @@ import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-  DropdownMenuSub,
-  DropdownMenuSubTrigger,
-  DropdownMenuSubContent,
 } from "@/components/ui/dropdown-menu";
 import {
   AlertDialog,
@@ -39,7 +37,6 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -59,21 +56,6 @@ import type { InventoryItem } from "@/lib/types";
 import { normalizeTurkish } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { InventoryItemForm } from "@/components/inventory-item-form";
-import { INVENTORY_ITEMS as initialData } from "@/lib/data";
-
-
-const ALL_COLUMNS = {
-  A: { label: "Taşınır Listesi", visible: true },
-  B: { label: "Taşınır Tanımı", visible: true },
-  C: { label: "Marka", visible: true },
-  D: { label: "Model", visible: true },
-  E: { label: "Seri No", visible: true },
-  F: { label: "Bütçe Türü", visible: false },
-  G: { label: "Sicil No", visible: false },
-  H: { label: "Künye No", visible: true },
-  I: { label: "Fiyat", visible: true },
-  J: { label: "Zimmet Sahibi", visible: true },
-};
 
 type DepotInventoryTableProps = {
   data: InventoryItem[];
@@ -157,6 +139,20 @@ export function DepotInventoryTable({ data: initialData }: DepotInventoryTablePr
   const openNewForm = () => {
     setEditingItem(null);
     setIsFormOpen(true);
+  };
+
+  // Define ALL_COLUMNS here or ensure it's imported
+  const ALL_COLUMNS = {
+    A: { label: "Taşınır Listesi", visible: true },
+    B: { label: "Taşınır Tanımı", visible: true },
+    C: { label: "Marka", visible: true },
+    D: { label: "Model", visible: true },
+    E: { label: "Seri No", visible: true },
+    F: { label: "Bütçe Türü", visible: false },
+    G: { label: "Sicil No", visible: false },
+    H: { label: "Künye No", visible: true },
+    I: { label: "Fiyat", visible: true },
+    J: { label: "Zimmet Sahibi", visible: true },
   };
 
   return (
@@ -257,49 +253,49 @@ export function DepotInventoryTable({ data: initialData }: DepotInventoryTablePr
                     />
                   </TableCell>
                   {visibleColumns.map(key => (
-                     <TableCell key={key}>{item[key]}</TableCell>
+                     <TableCell key={key}>{item[key as keyof InventoryItem]}</TableCell>
                   ))}
                   <TableCell className="text-right">
-                     <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" className="h-8 w-8 p-0">
-                          <span className="sr-only">Menüyü aç</span>
-                          <MoreHorizontal className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuLabel>İşlemler</DropdownMenuLabel>
-                        <DropdownMenuItem onClick={() => openEditForm(item)}>
-                          <Pencil className="mr-2 h-4 w-4" />
-                          Düzenle
-                        </DropdownMenuItem>
-                         <AlertDialogTrigger asChild>
-                          <DropdownMenuItem className="text-destructive focus:text-destructive focus:bg-destructive/10">
-                            <Trash2 className="mr-2 h-4 w-4" />
-                            Sil
-                          </DropdownMenuItem>
-                        </AlertDialogTrigger>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                    <AlertDialog>
-                      <AlertDialogContent>
-                        <AlertDialogHeader>
-                          <AlertDialogTitle>Emin misiniz?</AlertDialogTitle>
-                          <AlertDialogDescription>
-                            Bu işlem geri alınamaz. Bu demirbaşı envanterden kalıcı olarak silecektir.
-                          </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                          <AlertDialogCancel>İptal</AlertDialogCancel>
-                          <AlertDialogAction
-                            onClick={() => handleDelete(item.id)}
-                            className="bg-destructive hover:bg-destructive/90"
-                          >
-                            Evet, Sil
-                          </AlertDialogAction>
-                        </AlertDialogFooter>
-                      </AlertDialogContent>
-                    </AlertDialog>
+                     <AlertDialog>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" className="h-8 w-8 p-0">
+                              <span className="sr-only">Menüyü aç</span>
+                              <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuLabel>İşlemler</DropdownMenuLabel>
+                            <DropdownMenuItem onClick={() => openEditForm(item)}>
+                              <Pencil className="mr-2 h-4 w-4" />
+                              Düzenle
+                            </DropdownMenuItem>
+                            <AlertDialogTrigger asChild>
+                              <DropdownMenuItem className="text-destructive focus:text-destructive focus:bg-destructive/10">
+                                <Trash2 className="mr-2 h-4 w-4" />
+                                Sil
+                              </DropdownMenuItem>
+                            </AlertDialogTrigger>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Emin misiniz?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              Bu işlem geri alınamaz. Bu demirbaşı envanterden kalıcı olarak silecektir.
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>İptal</AlertDialogCancel>
+                            <AlertDialogAction
+                              onClick={() => handleDelete(item.id)}
+                              className="bg-destructive hover:bg-destructive/90"
+                            >
+                              Evet, Sil
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
                   </TableCell>
                 </TableRow>
               ))
