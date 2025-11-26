@@ -18,7 +18,29 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  DropdownMenuSub,
+  DropdownMenuSubTrigger,
+  DropdownMenuSubContent,
 } from "@/components/ui/dropdown-menu";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   ChevronLeft,
@@ -28,13 +50,17 @@ import {
   ListFilter,
   Printer,
   FileDown,
+  MoreHorizontal,
+  PlusCircle,
+  Pencil,
+  Trash2,
 } from "lucide-react";
 import type { InventoryItem } from "@/lib/types";
 import { normalizeTurkish } from "@/lib/utils";
+import { useToast } from "@/hooks/use-toast";
+import { InventoryItemForm } from "@/components/inventory-item-form";
+import { INVENTORY_ITEMS as initialData } from "@/lib/data";
 
-type DepotInventoryTableProps = {
-  data: InventoryItem[];
-};
 
 const ALL_COLUMNS = {
   A: { label: "Taşınır Listesi", visible: true },
@@ -49,26 +75,34 @@ const ALL_COLUMNS = {
   J: { label: "Zimmet Sahibi", visible: true },
 };
 
-export function DepotInventoryTable({ data }: DepotInventoryTableProps) {
+type DepotInventoryTableProps = {
+  data: InventoryItem[];
+};
+
+export function DepotInventoryTable({ data: initialData }: DepotInventoryTableProps) {
+  const { toast } = useToast();
+  const [inventory, setInventory] = React.useState(initialData);
   const [searchTerm, setSearchTerm] = React.useState("");
   const [columnVisibility, setColumnVisibility] = React.useState<Record<string, boolean>>(
     Object.fromEntries(Object.entries(ALL_COLUMNS).map(([key, value]) => [key, value.visible]))
   );
   const [rowSelection, setRowSelection] = React.useState<Record<string, boolean>>({});
-
   const [page, setPage] = React.useState(1);
+  const [isFormOpen, setIsFormOpen] = React.useState(false);
+  const [editingItem, setEditingItem] = React.useState<InventoryItem | null>(null);
+
   const rowsPerPage = 10;
 
   const filteredData = React.useMemo(() => {
     const normalizedSearch = normalizeTurkish(searchTerm);
-    if (!normalizedSearch) return data;
+    if (!normalizedSearch) return inventory;
 
-    return data.filter((item) => {
+    return inventory.filter((item) => {
       return Object.values(item).some((value) =>
         normalizeTurkish(String(value)).includes(normalizedSearch)
       );
     });
-  }, [data, searchTerm]);
+  }, [inventory, searchTerm]);
   
   const totalPages = Math.ceil(filteredData.length / rowsPerPage);
   const paginatedData = filteredData.slice((page - 1) * rowsPerPage, page * rowsPerPage);
@@ -93,19 +127,71 @@ export function DepotInventoryTable({ data }: DepotInventoryTableProps) {
     [columnVisibility]
   );
   
+  const handleDelete = (itemId: string) => {
+    setInventory(prev => prev.filter(item => item.id !== itemId));
+    toast({
+      title: "Demirbaş Silindi",
+      description: "Seçili demirbaş envanterden kaldırıldı.",
+    });
+  };
+
+  const handleFormSubmit = (item: InventoryItem) => {
+    if (editingItem) {
+      // Update
+      setInventory(prev => prev.map(i => i.id === item.id ? item : i));
+      toast({ title: "Demirbaş Güncellendi", description: `${item.B} başarıyla güncellendi.` });
+    } else {
+      // Create
+      setInventory(prev => [{ ...item, id: `item-${Date.now()}` }, ...prev]);
+      toast({ title: "Demirbaş Eklendi", description: `${item.B} envantere eklendi.` });
+    }
+    setIsFormOpen(false);
+    setEditingItem(null);
+  };
+  
+  const openEditForm = (item: InventoryItem) => {
+    setEditingItem(item);
+    setIsFormOpen(true);
+  };
+
+  const openNewForm = () => {
+    setEditingItem(null);
+    setIsFormOpen(true);
+  };
+
   return (
     <div className="space-y-4">
+      <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
+        <DialogContent className="sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>{editingItem ? 'Demirbaşı Düzenle' : 'Yeni Demirbaş Ekle'}</DialogTitle>
+            <DialogDescription>
+              Envanterdeki demirbaşın bilgilerini buradan güncelleyebilir veya yeni bir tane ekleyebilirsiniz.
+            </DialogDescription>
+          </DialogHeader>
+          <InventoryItemForm
+            item={editingItem}
+            onSubmit={handleFormSubmit}
+            onCancel={() => setIsFormOpen(false)}
+          />
+        </DialogContent>
+      </Dialog>
+
       <div className="flex flex-col md:flex-row gap-4 justify-between">
         <Input
           placeholder="Tüm sütunlarda ara (Türkçe karakter duyarsız)..."
           value={searchTerm}
           onChange={(e) => {
             setSearchTerm(e.target.value);
-            setPage(1); // Reset to first page on search
+            setPage(1);
           }}
           className="max-w-sm"
         />
         <div className="flex gap-2">
+           <Button onClick={openNewForm}>
+            <PlusCircle className="mr-2 h-4 w-4" />
+            Yeni Ekle
+           </Button>
            {selectedRowCount > 0 && (
              <>
               <Button variant="outline">
@@ -156,6 +242,7 @@ export function DepotInventoryTable({ data }: DepotInventoryTableProps) {
               {visibleColumns.map(key => (
                  <TableHead key={key}>{ALL_COLUMNS[key as keyof typeof ALL_COLUMNS].label}</TableHead>
               ))}
+              <TableHead className="w-[50px] text-right">İşlemler</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -172,11 +259,53 @@ export function DepotInventoryTable({ data }: DepotInventoryTableProps) {
                   {visibleColumns.map(key => (
                      <TableCell key={key}>{item[key]}</TableCell>
                   ))}
+                  <TableCell className="text-right">
+                     <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" className="h-8 w-8 p-0">
+                          <span className="sr-only">Menüyü aç</span>
+                          <MoreHorizontal className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuLabel>İşlemler</DropdownMenuLabel>
+                        <DropdownMenuItem onClick={() => openEditForm(item)}>
+                          <Pencil className="mr-2 h-4 w-4" />
+                          Düzenle
+                        </DropdownMenuItem>
+                         <AlertDialogTrigger asChild>
+                          <DropdownMenuItem className="text-destructive focus:text-destructive focus:bg-destructive/10">
+                            <Trash2 className="mr-2 h-4 w-4" />
+                            Sil
+                          </DropdownMenuItem>
+                        </AlertDialogTrigger>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                    <AlertDialog>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Emin misiniz?</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            Bu işlem geri alınamaz. Bu demirbaşı envanterden kalıcı olarak silecektir.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>İptal</AlertDialogCancel>
+                          <AlertDialogAction
+                            onClick={() => handleDelete(item.id)}
+                            className="bg-destructive hover:bg-destructive/90"
+                          >
+                            Evet, Sil
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                  </TableCell>
                 </TableRow>
               ))
             ) : (
               <TableRow>
-                <TableCell colSpan={visibleColumns.length + 1} className="h-24 text-center">
+                <TableCell colSpan={visibleColumns.length + 2} className="h-24 text-center">
                   Sonuç bulunamadı.
                 </TableCell>
               </TableRow>
@@ -238,3 +367,4 @@ export function DepotInventoryTable({ data }: DepotInventoryTableProps) {
     </div>
   );
 }
+    

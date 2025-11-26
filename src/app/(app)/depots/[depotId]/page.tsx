@@ -28,7 +28,7 @@ export default function DepotDetailPage({
       <CardHeader>
         <CardTitle>{depot.name} Envanteri</CardTitle>
         <CardDescription>
-          Bu depoda bulunan tüm demirbaşların listesi. Toplam {items.length.toLocaleString('tr-TR')} kayıt.
+          Bu depoda bulunan tüm demirbaşları yönetin.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -37,3 +37,5 @@ export default function DepotDetailPage({
     </Card>
   );
 }
+
+    
