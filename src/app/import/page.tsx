@@ -12,13 +12,24 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
-import { UploadCloud, File, List, CheckCircle, AlertCircle, XCircle } from "lucide-react";
+import { UploadCloud, File, List, CheckCircle, AlertCircle, XCircle, Warehouse } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { DEPOTS } from "@/lib/data";
+import { Label } from "@/components/ui/label";
 
-const steps = ["Dosya Yükle", "Sütun Eşleştir", "Önizleme ve Onay", "İçe Aktar"];
+
+const steps = ["Yapılandırma", "Sütun Eşleştir", "Önizleme ve Onay", "İçe Aktar"];
 
 export default function ImportPage() {
   const [currentStep, setCurrentStep] = useState(0);
   const [file, setFile] = useState<File | null>(null);
+  const [selectedDepot, setSelectedDepot] = useState("");
   const [progress, setProgress] = useState(0);
   const [isImporting, setIsImporting] = useState(false);
   const [importResult, setImportResult] = useState<any>(null);
@@ -66,6 +77,7 @@ export default function ImportPage() {
   const resetWizard = () => {
     setCurrentStep(0);
     setFile(null);
+    setSelectedDepot("");
     setProgress(0);
     setImportResult(null);
   };
@@ -81,24 +93,45 @@ export default function ImportPage() {
           </div>
           <Progress value={(currentStep + 1) * 25} className="mt-2" />
         </CardHeader>
-        <CardContent className="min-h-[300px] flex items-center justify-center">
+        <CardContent className="min-h-[350px] flex items-center justify-center">
           {currentStep === 0 && (
-            <div className="flex flex-col items-center gap-4 text-center">
-              <div className="w-full max-w-md">
-                <label htmlFor="file-upload" className="flex flex-col items-center justify-center w-full h-64 border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted/50">
-                    <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                        <UploadCloud className="w-10 h-10 mb-4 text-muted-foreground" />
-                        <p className="mb-2 text-sm text-muted-foreground">
-                            <span className="font-semibold">Yüklemek için tıklayın</span> veya dosyayı sürükleyip bırakın
-                        </p>
-                        <p className="text-xs text-muted-foreground">XLSX, XLS, veya CSV (MAX. 800x400px)</p>
-                    </div>
-                    <Input id="file-upload" type="file" className="hidden" onChange={handleFileChange} accept=".xlsx,.xls,.csv"/>
-                </label>
+            <div className="flex flex-col items-center gap-6 text-center w-full max-w-lg">
+              <div className="w-full grid gap-4">
+                 <div className="space-y-2 text-left">
+                    <Label>1. Hedef Depoyu Seçin</Label>
+                    <Select value={selectedDepot} onValueChange={setSelectedDepot}>
+                        <SelectTrigger className="w-full">
+                        <SelectValue placeholder="İçe aktarma yapılacak depoyu seçin..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                        {DEPOTS.map((depot) => (
+                            <SelectItem key={depot.id} value={depot.id}>
+                                <div className="flex items-center gap-2">
+                                    <Warehouse className="h-4 w-4 text-muted-foreground" />
+                                    <span>{depot.name}</span>
+                                </div>
+                            </SelectItem>
+                        ))}
+                        </SelectContent>
+                    </Select>
+                 </div>
+                 <div className="space-y-2 text-left">
+                    <Label>2. Veri Dosyasını Yükleyin</Label>
+                    <label htmlFor="file-upload" className="flex flex-col items-center justify-center w-full h-48 border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted/50">
+                        <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                            <UploadCloud className="w-10 h-10 mb-4 text-muted-foreground" />
+                            <p className="mb-2 text-sm text-muted-foreground">
+                                <span className="font-semibold">Yüklemek için tıklayın</span> veya dosyayı sürükleyip bırakın
+                            </p>
+                            <p className="text-xs text-muted-foreground">XLSX, XLS, veya CSV</p>
+                        </div>
+                        <Input id="file-upload" type="file" className="hidden" onChange={handleFileChange} accept=".xlsx,.xls,.csv"/>
+                    </label>
+                 </div>
               </div>
               {file && (
-                <div className="flex items-center gap-2 text-sm font-semibold">
-                  <File className="w-4 h-4" />
+                <div className="flex items-center gap-2 text-sm font-semibold p-3 bg-muted rounded-md">
+                  <File className="w-4 h-4 text-primary" />
                   {file.name}
                 </div>
               )}
@@ -153,7 +186,7 @@ export default function ImportPage() {
             Geri
           </Button>
           {currentStep < 2 ? (
-            <Button onClick={handleNext} disabled={!file}>
+            <Button onClick={handleNext} disabled={!file || !selectedDepot}>
               İleri
             </Button>
           ) : currentStep === 2 && (
