@@ -29,7 +29,6 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import {
   Dialog,
@@ -85,6 +84,9 @@ export function DepotInventoryTable({ data: initialData }: DepotInventoryTablePr
   const [page, setPage] = React.useState(1);
   const [isFormOpen, setIsFormOpen] = React.useState(false);
   const [editingItem, setEditingItem] = React.useState<InventoryItem | null>(null);
+  const [itemToDelete, setItemToDelete] = React.useState<string | null>(null);
+  const [isBulkDeleteAlertOpen, setIsBulkDeleteAlertOpen] = React.useState(false);
+
 
   const rowsPerPage = 10;
 
@@ -128,6 +130,18 @@ export function DepotInventoryTable({ data: initialData }: DepotInventoryTablePr
       title: "Demirbaş Silindi",
       description: "Seçili demirbaş envanterden kaldırıldı.",
     });
+    setItemToDelete(null);
+  };
+
+  const handleBulkDelete = () => {
+    const selectedIds = Object.keys(rowSelection).filter(id => rowSelection[id]);
+    setInventory(prev => prev.filter(item => !selectedIds.includes(item.id)));
+    toast({
+      title: "Toplu Silme Başarılı",
+      description: `${selectedIds.length} adet demirbaş envanterden kaldırıldı.`,
+    });
+    setRowSelection({});
+    setIsBulkDeleteAlertOpen(false);
   };
 
   const handleFormSubmit = (item: InventoryItem) => {
@@ -171,6 +185,26 @@ export function DepotInventoryTable({ data: initialData }: DepotInventoryTablePr
           />
         </DialogContent>
       </Dialog>
+      
+       <AlertDialog open={isBulkDeleteAlertOpen} onOpenChange={setIsBulkDeleteAlertOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Emin misiniz?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Bu işlem geri alınamaz. Seçili {selectedRowCount} adet demirbaşı envanterden kalıcı olarak silecektir.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>İptal</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleBulkDelete}
+              className="bg-destructive hover:bg-destructive/90"
+            >
+              Evet, Hepsini Sil
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <div className="flex flex-col md:flex-row gap-4 justify-between">
         <Input
@@ -182,7 +216,7 @@ export function DepotInventoryTable({ data: initialData }: DepotInventoryTablePr
           }}
           className="max-w-sm"
         />
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
            <Button onClick={openNewForm}>
             <PlusCircle className="mr-2 h-4 w-4" />
             Yeni Ekle
@@ -196,6 +230,10 @@ export function DepotInventoryTable({ data: initialData }: DepotInventoryTablePr
               <Button variant="outline">
                 <FileDown className="mr-2 h-4 w-4" />
                 Dışa Aktar ({selectedRowCount})
+              </Button>
+               <Button variant="destructive" onClick={() => setIsBulkDeleteAlertOpen(true)}>
+                <Trash2 className="mr-2 h-4 w-4" />
+                Toplu Sil ({selectedRowCount})
               </Button>
              </>
            )}
@@ -255,7 +293,7 @@ export function DepotInventoryTable({ data: initialData }: DepotInventoryTablePr
                      <TableCell key={key}>{item[key as keyof InventoryItem]}</TableCell>
                   ))}
                   <TableCell className="text-right">
-                     <AlertDialog>
+                     <AlertDialog open={itemToDelete === item.id} onOpenChange={(open) => !open && setItemToDelete(null)}>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
                             <Button variant="ghost" className="h-8 w-8 p-0">
@@ -269,12 +307,10 @@ export function DepotInventoryTable({ data: initialData }: DepotInventoryTablePr
                               <Pencil className="mr-2 h-4 w-4" />
                               Düzenle
                             </DropdownMenuItem>
-                            <AlertDialogTrigger asChild>
-                              <DropdownMenuItem className="text-destructive focus:text-destructive focus:bg-destructive/10">
+                             <DropdownMenuItem onClick={() => setItemToDelete(item.id)} className="text-destructive focus:text-destructive focus:bg-destructive/10">
                                 <Trash2 className="mr-2 h-4 w-4" />
                                 Sil
                               </DropdownMenuItem>
-                            </AlertDialogTrigger>
                           </DropdownMenuContent>
                         </DropdownMenu>
                         <AlertDialogContent>
@@ -285,7 +321,7 @@ export function DepotInventoryTable({ data: initialData }: DepotInventoryTablePr
                             </AlertDialogDescription>
                           </AlertDialogHeader>
                           <AlertDialogFooter>
-                            <AlertDialogCancel>İptal</AlertDialogCancel>
+                            <AlertDialogCancel onClick={() => setItemToDelete(null)}>İptal</AlertDialogCancel>
                             <AlertDialogAction
                               onClick={() => handleDelete(item.id)}
                               className="bg-destructive hover:bg-destructive/90"
@@ -362,4 +398,3 @@ export function DepotInventoryTable({ data: initialData }: DepotInventoryTablePr
     </div>
   );
 }
-    
