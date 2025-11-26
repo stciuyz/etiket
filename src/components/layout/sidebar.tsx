@@ -49,16 +49,17 @@ export function AppSidebar() {
         <SidebarMenu>
           {NAV_ITEMS.map((item) => (
             <SidebarMenuItem key={item.href}>
-              <SidebarMenuButton
-                asChild
-                isActive={pathname.startsWith(item.href)}
-                tooltip={item.label}
-              >
-                <Link href={item.href}>
+              <Link href={item.href} passHref>
+                <SidebarMenuButton
+                  as="a"
+                  isActive={pathname.startsWith(item.href)}
+                  tooltip={item.label}
+                  href={item.href}
+                >
                   <item.icon className={cn(pathname.startsWith(item.href) && "text-primary")} />
                   <span>{item.label}</span>
-                </Link>
-              </SidebarMenuButton>
+                </SidebarMenuButton>
+              </Link>
             </SidebarMenuItem>
           ))}
         </SidebarMenu>
@@ -66,3 +67,5 @@ export function AppSidebar() {
     </Sidebar>
   );
 }
+
+    
