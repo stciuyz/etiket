@@ -61,6 +61,19 @@ type DepotInventoryTableProps = {
   data: InventoryItem[];
 };
 
+const ALL_COLUMNS = {
+    A: { label: "Taşınır Listesi", visible: true },
+    B: { label: "Taşınır Tanımı", visible: true },
+    C: { label: "Marka", visible: true },
+    D: { label: "Model", visible: true },
+    E: { label: "Seri No", visible: true },
+    F: { label: "Bütçe Türü", visible: false },
+    G: { label: "Sicil No", visible: false },
+    H: { label: "Künye No", visible: true },
+    I: { label: "Fiyat", visible: true },
+    J: { label: "Zimmet Sahibi", visible: true },
+};
+
 export function DepotInventoryTable({ data: initialData }: DepotInventoryTableProps) {
   const { toast } = useToast();
   const [inventory, setInventory] = React.useState(initialData);
@@ -139,20 +152,6 @@ export function DepotInventoryTable({ data: initialData }: DepotInventoryTablePr
   const openNewForm = () => {
     setEditingItem(null);
     setIsFormOpen(true);
-  };
-
-  // Define ALL_COLUMNS here or ensure it's imported
-  const ALL_COLUMNS = {
-    A: { label: "Taşınır Listesi", visible: true },
-    B: { label: "Taşınır Tanımı", visible: true },
-    C: { label: "Marka", visible: true },
-    D: { label: "Model", visible: true },
-    E: { label: "Seri No", visible: true },
-    F: { label: "Bütçe Türü", visible: false },
-    G: { label: "Sicil No", visible: false },
-    H: { label: "Künye No", visible: true },
-    I: { label: "Fiyat", visible: true },
-    J: { label: "Zimmet Sahibi", visible: true },
   };
 
   return (
