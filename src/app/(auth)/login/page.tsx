@@ -15,10 +15,12 @@ import { Logo } from "@/components/icons";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
+import { useAuth } from "@/context/auth-context";
 
 export default function LoginPage() {
   const router = useRouter();
   const { toast } = useToast();
+  const { login } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
@@ -27,10 +29,16 @@ export default function LoginPage() {
     if (email && password) {
       const now = new Date();
       // In a real app, you'd fetch these dates from Firestore for the user.
-      const startDate = new Date(now.getFullYear(), now.getMonth(), 1); 
+      const startDate = new Date(now.getFullYear(), now.getMonth(), 1);
       const endDate = new Date(now.getFullYear(), now.getMonth() + 1, 0);
 
       if (now >= startDate && now <= endDate) {
+        // Mock role-based login
+        const role = email === "admin@example.com" ? "admin" : "user";
+        const user = { email, role, name: "Kullanıcı" };
+        
+        login(user);
+
         toast({
           title: "Giriş Başarılı",
           description: "Yönetim paneline yönlendiriliyorsunuz.",
@@ -38,9 +46,10 @@ export default function LoginPage() {
         router.push("/dashboard");
       } else {
         toast({
-            variant: "destructive",
-            title: "Giriş Başarısız",
-            description: "Hesabınız için tanımlanmış aktif bir kullanım dönemi bulunmamaktadır.",
+          variant: "destructive",
+          title: "Giriş Başarısız",
+          description:
+            "Hesabınız için tanımlanmış aktif bir kullanım dönemi bulunmamaktadır.",
         });
       }
     } else {
@@ -76,12 +85,12 @@ export default function LoginPage() {
           </div>
           <div className="space-y-2">
             <Label htmlFor="password">Parola</Label>
-            <Input 
-                id="password" 
-                type="password" 
-                required 
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
+            <Input
+              id="password"
+              type="password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
             />
           </div>
         </CardContent>

@@ -34,9 +34,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DEPOTS } from "@/lib/data";
 import { useToast } from "@/hooks/use-toast";
 import { DatePicker } from "@/components/ui/date-picker";
+import { useAuth } from "@/context/auth-context";
 
 export default function SettingsPage() {
   const { toast } = useToast();
+  const { user } = useAuth();
   const [depotNameToDelete, setDepotNameToDelete] = useState("");
   const [confirmationInput, setConfirmationInput] = useState("");
 
@@ -70,11 +72,15 @@ export default function SettingsPage() {
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-bold tracking-tight">Ayarlar</h1>
       <Tabs defaultValue="depots">
-        <TabsList className="grid w-full grid-cols-4">
+        <TabsList className={`grid w-full ${user?.role === 'admin' ? 'grid-cols-4' : 'grid-cols-1'}`}>
           <TabsTrigger value="depots">Depo Ayarları</TabsTrigger>
-          <TabsTrigger value="users">Kullanıcılar</TabsTrigger>
-          <TabsTrigger value="printing">Yazdırma Şablonları</TabsTrigger>
-          <TabsTrigger value="purge">Kalıcı Silme</TabsTrigger>
+          {user?.role === 'admin' && (
+            <>
+              <TabsTrigger value="users">Kullanıcılar</TabsTrigger>
+              <TabsTrigger value="printing">Yazdırma Şablonları</TabsTrigger>
+              <TabsTrigger value="purge">Kalıcı Silme</TabsTrigger>
+            </>
+          )}
         </TabsList>
         <TabsContent value="depots">
           <Card>
@@ -99,120 +105,124 @@ export default function SettingsPage() {
             </CardFooter>
           </Card>
         </TabsContent>
-        <TabsContent value="users">
-          <Card>
-            <CardHeader>
-              <CardTitle>Yeni Kullanıcı Ekle</CardTitle>
-              <CardDescription>
-                Sisteme yeni bir kullanıcı ekleyin ve oturum açma zaman aralığını belirleyin.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="email">E-posta Adresi</Label>
-                <Input id="email" type="email" placeholder="kullanici@example.com" />
-              </div>
-               <div className="space-y-2">
-                <Label htmlFor="password">Geçici Parola</Label>
-                <Input id="password" type="password" />
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {user?.role === 'admin' && (
+        <>
+          <TabsContent value="users">
+            <Card>
+              <CardHeader>
+                <CardTitle>Yeni Kullanıcı Ekle</CardTitle>
+                <CardDescription>
+                  Sisteme yeni bir kullanıcı ekleyin ve oturum açma zaman aralığını belirleyin.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="start-date">Oturum Başlangıç Tarihi</Label>
-                  <DatePicker />
+                  <Label htmlFor="email">E-posta Adresi</Label>
+                  <Input id="email" type="email" placeholder="kullanici@example.com" />
                 </div>
+                 <div className="space-y-2">
+                  <Label htmlFor="password">Geçici Parola</Label>
+                  <Input id="password" type="password" />
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="start-date">Oturum Başlangıç Tarihi</Label>
+                    <DatePicker />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="end-date">Oturum Bitiş Tarihi</Label>
+                    <DatePicker />
+                  </div>
+                </div>
+              </CardContent>
+              <CardFooter>
+                <Button onClick={handleAddUser}>Kullanıcı Ekle</Button>
+              </CardFooter>
+            </Card>
+          </TabsContent>
+          <TabsContent value="printing">
+            <Card>
+              <CardHeader>
+                <CardTitle>Yazdırma Şablonu Eşleştirmeleri</CardTitle>
+                <CardDescription>
+                  Şablon alanlarını veri sütunlarıyla eşleştirin. (UI Mockup)
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <p className="text-muted-foreground text-center p-8">
+                  Yazdırma şablonu ayarları burada yer alacak.
+                </p>
+              </CardContent>
+            </Card>
+          </TabsContent>
+          <TabsContent value="purge">
+            <Card className="border-destructive">
+              <CardHeader>
+                <CardTitle className="text-destructive">
+                  Kalıcı Veri Silme
+                </CardTitle>
+                <CardDescription>
+                  Bu işlem geri alınamaz. Bir depodaki tüm envanter verilerini
+                  kalıcı olarak silmek için kullanılır.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="end-date">Oturum Bitiş Tarihi</Label>
-                  <DatePicker />
+                  <Label htmlFor="depot-select">Silinecek Depoyu Seçin</Label>
+                  <Select onValueChange={setDepotNameToDelete} value={depotNameToDelete}>
+                    <SelectTrigger id="depot-select">
+                      <SelectValue placeholder="Bir depo seçin..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {DEPOTS.map((depot) => (
+                        <SelectItem key={depot.id} value={depot.id}>
+                          {depot.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
-              </div>
-            </CardContent>
-            <CardFooter>
-              <Button onClick={handleAddUser}>Kullanıcı Ekle</Button>
-            </CardFooter>
-          </Card>
-        </TabsContent>
-        <TabsContent value="printing">
-          <Card>
-            <CardHeader>
-              <CardTitle>Yazdırma Şablonu Eşleştirmeleri</CardTitle>
-              <CardDescription>
-                Şablon alanlarını veri sütunlarıyla eşleştirin. (UI Mockup)
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <p className="text-muted-foreground text-center p-8">
-                Yazdırma şablonu ayarları burada yer alacak.
-              </p>
-            </CardContent>
-          </Card>
-        </TabsContent>
-        <TabsContent value="purge">
-          <Card className="border-destructive">
-            <CardHeader>
-              <CardTitle className="text-destructive">
-                Kalıcı Veri Silme
-              </CardTitle>
-              <CardDescription>
-                Bu işlem geri alınamaz. Bir depodaki tüm envanter verilerini
-                kalıcı olarak silmek için kullanılır.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="depot-select">Silinecek Depoyu Seçin</Label>
-                <Select onValueChange={setDepotNameToDelete} value={depotNameToDelete}>
-                  <SelectTrigger id="depot-select">
-                    <SelectValue placeholder="Bir depo seçin..." />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {DEPOTS.map((depot) => (
-                      <SelectItem key={depot.id} value={depot.id}>
-                        {depot.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </CardContent>
-            <CardFooter>
-              <AlertDialog>
-                <AlertDialogTrigger asChild>
-                  <Button variant="destructive" disabled={!depotNameToDelete}>
-                    Verileri Kalıcı Olarak Sil
-                  </Button>
-                </AlertDialogTrigger>
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>Emin misiniz?</AlertDialogTitle>
-                    <AlertDialogDescription>
-                      Bu işlem geri alınamaz. "{selectedDepot?.name}"
-                      deposundaki tüm veriler kalıcı olarak silinecektir.
-                      Devam etmek için lütfen aşağıdaki alana depo adını
-                      eksiksiz yazın: <br />
-                      <strong className="font-mono mt-2 block">{selectedDepot?.name}</strong>
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <Input
-                    value={confirmationInput}
-                    onChange={(e) => setConfirmationInput(e.target.value)}
-                    placeholder="Onaylamak için depo adını yazın"
-                  />
-                  <AlertDialogFooter>
-                    <AlertDialogCancel>İptal</AlertDialogCancel>
-                    <AlertDialogAction
-                      onClick={handlePurge}
-                      disabled={confirmationInput !== selectedDepot?.name}
-                      className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                    >
-                      Onaylıyorum ve Sil
-                    </AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
-            </CardFooter>
-          </Card>
-        </TabsContent>
+              </CardContent>
+              <CardFooter>
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button variant="destructive" disabled={!depotNameToDelete}>
+                      Verileri Kalıcı Olarak Sil
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Emin misiniz?</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        Bu işlem geri alınamaz. "{selectedDepot?.name}"
+                        deposundaki tüm veriler kalıcı olarak silinecektir.
+                        Devam etmek için lütfen aşağıdaki alana depo adını
+                        eksiksiz yazın: <br />
+                        <strong className="font-mono mt-2 block">{selectedDepot?.name}</strong>
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <Input
+                      value={confirmationInput}
+                      onChange={(e) => setConfirmationInput(e.target.value)}
+                      placeholder="Onaylamak için depo adını yazın"
+                    />
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>İptal</AlertDialogCancel>
+                      <AlertDialogAction
+                        onClick={handlePurge}
+                        disabled={confirmationInput !== selectedDepot?.name}
+                        className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                      >
+                        Onaylıyorum ve Sil
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              </CardFooter>
+            </Card>
+          </TabsContent>
+        </>
+        )}
       </Tabs>
     </div>
   );

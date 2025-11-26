@@ -16,11 +16,13 @@ import { Button } from "@/components/ui/button";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { NAV_ITEMS } from "./sidebar";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/context/auth-context";
 
 export function Header() {
   const pathname = usePathname();
   const router = useRouter();
   const { toast } = useToast();
+  const { user, logout } = useAuth();
   const userAvatar = PlaceHolderImages.find((img) => img.id === "user-avatar");
   
   const getPageTitle = () => {
@@ -33,6 +35,7 @@ export function Header() {
   };
   
   const handleLogout = () => {
+    logout();
     toast({
       title: "Çıkış Yapıldı",
       description: "Giriş sayfasına yönlendiriliyorsunuz.",
@@ -54,12 +57,15 @@ export function Header() {
             <Button variant="ghost" className="relative h-10 w-10 rounded-full">
               <Avatar className="h-10 w-10">
                 {userAvatar && <AvatarImage src={userAvatar.imageUrl} alt="User Avatar" data-ai-hint={userAvatar.imageHint} />}
-                <AvatarFallback>IF</AvatarFallback>
+                <AvatarFallback>{user?.name?.charAt(0) ?? 'IF'}</AvatarFallback>
               </Avatar>
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuLabel>Hesabım</DropdownMenuLabel>
+            <DropdownMenuLabel>
+              <p>Hesabım</p>
+              <p className="text-xs font-normal text-muted-foreground">{user?.email}</p>
+            </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => router.push('/settings')}>Ayarlar</DropdownMenuItem>
             <DropdownMenuItem>Destek</DropdownMenuItem>

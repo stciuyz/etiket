@@ -33,3 +33,9 @@ export type NavItem = {
   icon: React.ComponentType<{ className?: string }>;
   active?: boolean;
 };
+
+export type User = {
+  name: string;
+  email: string;
+  role: 'admin' | 'user';
+};
