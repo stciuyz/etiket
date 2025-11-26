@@ -33,6 +33,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DEPOTS } from "@/lib/data";
 import { useToast } from "@/hooks/use-toast";
+import { DatePicker } from "@/components/ui/date-picker";
 
 export default function SettingsPage() {
   const { toast } = useToast();
@@ -57,13 +58,21 @@ export default function SettingsPage() {
       });
     }
   };
+  
+  const handleAddUser = () => {
+      toast({
+        title: "Kullanıcı Eklendi",
+        description: "Yeni kullanıcı başarıyla sisteme eklendi.",
+      });
+  }
 
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-bold tracking-tight">Ayarlar</h1>
       <Tabs defaultValue="depots">
-        <TabsList className="grid w-full grid-cols-3">
+        <TabsList className="grid w-full grid-cols-4">
           <TabsTrigger value="depots">Depo Ayarları</TabsTrigger>
+          <TabsTrigger value="users">Kullanıcılar</TabsTrigger>
           <TabsTrigger value="printing">Yazdırma Şablonları</TabsTrigger>
           <TabsTrigger value="purge">Kalıcı Silme</TabsTrigger>
         </TabsList>
@@ -87,6 +96,39 @@ export default function SettingsPage() {
             </CardContent>
             <CardFooter>
               <Button>Değişiklikleri Kaydet</Button>
+            </CardFooter>
+          </Card>
+        </TabsContent>
+        <TabsContent value="users">
+          <Card>
+            <CardHeader>
+              <CardTitle>Yeni Kullanıcı Ekle</CardTitle>
+              <CardDescription>
+                Sisteme yeni bir kullanıcı ekleyin ve oturum açma zaman aralığını belirleyin.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="email">E-posta Adresi</Label>
+                <Input id="email" type="email" placeholder="kullanici@example.com" />
+              </div>
+               <div className="space-y-2">
+                <Label htmlFor="password">Geçici Parola</Label>
+                <Input id="password" type="password" />
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="start-date">Oturum Başlangıç Tarihi</Label>
+                  <DatePicker />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="end-date">Oturum Bitiş Tarihi</Label>
+                  <DatePicker />
+                </div>
+              </div>
+            </CardContent>
+            <CardFooter>
+              <Button onClick={handleAddUser}>Kullanıcı Ekle</Button>
             </CardFooter>
           </Card>
         </TabsContent>

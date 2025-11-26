@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import Image from "next/image";
 import {
   DropdownMenu,
@@ -15,9 +15,12 @@ import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { NAV_ITEMS } from "./sidebar";
+import { useToast } from "@/hooks/use-toast";
 
 export function Header() {
   const pathname = usePathname();
+  const router = useRouter();
+  const { toast } = useToast();
   const userAvatar = PlaceHolderImages.find((img) => img.id === "user-avatar");
   
   const getPageTitle = () => {
@@ -28,6 +31,14 @@ export function Header() {
     const navItem = NAV_ITEMS.find(item => pathname.startsWith(item.href));
     return navItem ? navItem.label : "InventoryFlow";
   };
+  
+  const handleLogout = () => {
+    toast({
+      title: "Çıkış Yapıldı",
+      description: "Giriş sayfasına yönlendiriliyorsunuz.",
+    });
+    router.push('/login');
+  }
 
   return (
     <header className="sticky top-0 z-10 flex h-16 items-center gap-4 border-b bg-card px-4 md:px-6">
@@ -50,10 +61,10 @@ export function Header() {
           <DropdownMenuContent align="end">
             <DropdownMenuLabel>Hesabım</DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem>Ayarlar</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => router.push('/settings')}>Ayarlar</DropdownMenuItem>
             <DropdownMenuItem>Destek</DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem>Çıkış Yap</DropdownMenuItem>
+            <DropdownMenuItem onClick={handleLogout}>Çıkış Yap</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>

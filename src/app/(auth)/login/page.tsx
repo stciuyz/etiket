@@ -1,0 +1,96 @@
+"use client";
+
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Logo } from "@/components/icons";
+import { useRouter } from "next/navigation";
+import { useToast } from "@/hooks/use-toast";
+import { useState } from "react";
+
+export default function LoginPage() {
+  const router = useRouter();
+  const { toast } = useToast();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+
+  const handleLogin = () => {
+    // This is a mock login. In a real app, you'd call Firebase Auth.
+    if (email && password) {
+      const now = new Date();
+      // In a real app, you'd fetch these dates from Firestore for the user.
+      const startDate = new Date(now.getFullYear(), now.getMonth(), 1); 
+      const endDate = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+
+      if (now >= startDate && now <= endDate) {
+        toast({
+          title: "Giriş Başarılı",
+          description: "Yönetim paneline yönlendiriliyorsunuz.",
+        });
+        router.push("/dashboard");
+      } else {
+        toast({
+            variant: "destructive",
+            title: "Giriş Başarısız",
+            description: "Hesabınız için tanımlanmış aktif bir kullanım dönemi bulunmamaktadır.",
+        });
+      }
+    } else {
+      toast({
+        variant: "destructive",
+        title: "Eksik Bilgi",
+        description: "Lütfen e-posta ve parolanızı girin.",
+      });
+    }
+  };
+
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-background">
+      <Card className="w-full max-w-sm">
+        <CardHeader className="items-center">
+          <Logo className="h-10 w-10 mb-2" />
+          <CardTitle>InventoryFlow</CardTitle>
+          <CardDescription>
+            Devam etmek için lütfen giriş yapın.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="email">E-posta</Label>
+            <Input
+              id="email"
+              type="email"
+              placeholder="m@example.com"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="password">Parola</Label>
+            <Input 
+                id="password" 
+                type="password" 
+                required 
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+            />
+          </div>
+        </CardContent>
+        <CardFooter>
+          <Button className="w-full" onClick={handleLogin}>
+            Giriş Yap
+          </Button>
+        </CardFooter>
+      </Card>
+    </div>
+  );
+}
