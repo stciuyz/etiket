@@ -1,4 +1,4 @@
-import type { Depot, InventoryItem, HealthStatus } from './types';
+import type { Depot, InventoryItem, HealthStatus, CategoryData } from './types';
 
 export const DEPOTS: Depot[] = [
   { id: 'depot-1', name: 'Ankara Merkez Depo', itemCount: 102345, lastImport: '2024-07-28' },
@@ -8,15 +8,17 @@ export const DEPOTS: Depot[] = [
 ];
 
 const sampleItems = [
-  { B: 'Dizüstü Bilgisayar', C: 'Dell', D: 'Latitude 7420' },
-  { B: 'Masaüstü Bilgisayar', C: 'HP', D: 'EliteDesk 800 G9' },
-  { B: 'Monitör', C: 'Samsung', D: 'Odyssey G7' },
-  { B: 'Yazıcı', C: 'Brother', D: 'HL-L2350DW' },
-  { B: 'Akıllı Telefon', C: 'Apple', D: 'iPhone 15 Pro' },
-  { B: 'Projeksiyon Cihazı', C: 'Epson', D: 'Home Cinema 2250' },
-  { B: 'Network Switch', C: 'Cisco', D: 'Catalyst 9300' },
-  { B: 'Klavye', C: 'Logitech', D: 'MX Keys' },
-  { B: 'Fare', C: 'Razer', D: 'DeathAdder V3' },
+  { A: 'Elektronik', B: 'Dizüstü Bilgisayar', C: 'Dell', D: 'Latitude 7420' },
+  { A: 'Elektronik', B: 'Masaüstü Bilgisayar', C: 'HP', D: 'EliteDesk 800 G9' },
+  { A: 'Elektronik', B: 'Monitör', C: 'Samsung', D: 'Odyssey G7' },
+  { A: 'Ofis Malzemesi', B: 'Yazıcı', C: 'Brother', D: 'HL-L2350DW' },
+  { A: 'Elektronik', B: 'Akıllı Telefon', C: 'Apple', D: 'iPhone 15 Pro' },
+  { A: 'Elektronik', B: 'Projeksiyon Cihazı', C: 'Epson', D: 'Home Cinema 2250' },
+  { A: 'Ağ Cihazları', B: 'Network Switch', C: 'Cisco', D: 'Catalyst 9300' },
+  { A: 'Ofis Malzemesi', B: 'Klavye', C: 'Logitech', D: 'MX Keys' },
+  { A: 'Ofis Malzemesi', B: 'Fare', C: 'Razer', D: 'DeathAdder V3' },
+  { A: 'Demirbaş', B: 'Ofis Masası', C: 'Ikea', D: 'Bekant' },
+  { A: 'Demirbaş', B: 'Ofis Sandalyesi', C: 'Herman Miller', D: 'Aeron' },
 ];
 
 function generateSerialNumber() {
@@ -29,7 +31,7 @@ function generateInventoryItems(count: number): InventoryItem[] {
     const sample = sampleItems[i % sampleItems.length];
     items.push({
       id: `item-${i + 1}`,
-      A: 'Elektronik',
+      A: sample.A,
       B: sample.B,
       C: sample.C,
       D: sample.D,
@@ -45,6 +47,14 @@ function generateInventoryItems(count: number): InventoryItem[] {
 }
 
 export const INVENTORY_ITEMS: InventoryItem[] = generateInventoryItems(250);
+
+export const CATEGORY_DATA: CategoryData[] = [
+    { name: 'Elektronik', value: 400 },
+    { name: 'Ofis Malzemesi', value: 300 },
+    { name: 'Demirbaş', value: 300 },
+    { name: 'Ağ Cihazları', value: 200 },
+    { name: 'Diğer', value: 150 },
+];
 
 export const HEALTH_STATUSES: HealthStatus[] = [
     { component: 'Veritabanı Bağlantısı', status: 'OK', details: 'Tüm depo tablolarına erişim başarılı.', lastChecked: new Date().toLocaleTimeString() },

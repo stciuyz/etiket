@@ -7,8 +7,11 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Import, Warehouse, BarChart3, Clock } from "lucide-react";
-import { DEPOTS } from "@/lib/data";
+import { Import, Warehouse, BarChart3, Clock, PieChart, BarChart } from "lucide-react";
+import { DEPOTS, CATEGORY_DATA } from "@/lib/data";
+import { DepotItemSummaryChart } from "@/components/charts/depot-item-summary-chart";
+import { CategoryDistributionChart } from "@/components/charts/category-distribution-chart";
+
 
 export default function DashboardPage() {
   return (
@@ -59,6 +62,32 @@ export default function DashboardPage() {
             </CardContent>
           </Card>
         ))}
+      </div>
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <BarChart className="h-5 w-5 text-muted-foreground" />
+              Depo Doluluk Özeti
+            </CardTitle>
+            <CardDescription>Depolardaki toplam ürün sayısı.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <DepotItemSummaryChart data={DEPOTS} />
+          </CardContent>
+        </Card>
+         <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <PieChart className="h-5 w-5 text-muted-foreground" />
+              Kategori Dağılımı
+            </CardTitle>
+            <CardDescription>Envanterdeki ürünlerin kategorilere göre dağılımı.</CardDescription>
+          </CardHeader>
+          <CardContent>
+             <CategoryDistributionChart data={CATEGORY_DATA} />
+          </CardContent>
+        </Card>
       </div>
     </div>
   );

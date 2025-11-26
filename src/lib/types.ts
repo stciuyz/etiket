@@ -39,3 +39,8 @@ export type User = {
   email: string;
   role: 'admin' | 'user';
 };
+
+export type CategoryData = {
+    name: string;
+    value: number;
+}
