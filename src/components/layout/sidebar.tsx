@@ -16,6 +16,7 @@ import {
   Import,
   Settings,
   HeartPulse,
+  PackageSearch,
 } from "lucide-react";
 import type { NavItem } from "@/lib/types";
 import { Logo } from "@/components/icons";
@@ -24,6 +25,7 @@ import { cn } from "@/lib/utils";
 export const NAV_ITEMS: NavItem[] = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/depots", label: "Depolar", icon: Warehouse },
+  { href: "/inventory", label: "Genel Envanter", icon: PackageSearch },
   { href: "/import", label: "İçe Aktar", icon: Import },
   { href: "/settings", label: "Ayarlar", icon: Settings },
   { href: "/health", label: "Sistem Sağlığı", icon: HeartPulse },
@@ -51,7 +53,7 @@ export function AppSidebar() {
             <SidebarMenuItem key={item.href}>
               <SidebarMenuButton
                 asChild
-                isActive={pathname.startsWith(item.href)}
+                isActive={pathname === item.href}
                 tooltip={item.label}
               >
                 <Link href={item.href}>

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import {
   Table,
   TableBody,
@@ -64,32 +65,42 @@ import { Badge } from "@/components/ui/badge";
 
 type DepotInventoryTableProps = {
   data: InventoryItem[];
+  isGlobal?: boolean;
 };
 
 const ALL_COLUMNS = {
-    A: { label: "Taşınır Listesi", visible: true },
-    B: { label: "Taşınır Tanımı", visible: true },
-    C: { label: "Marka", visible: true },
-    D: { label: "Model", visible: true },
-    E: { label: "Seri No", visible: true },
-    F: { label: "Bütçe Türü", visible: false },
-    G: { label: "Sicil No", visible: false },
-    H: { label: "Künye No", visible: true },
-    I: { label: "Fiyat", visible: true },
-    J: { label: "Zimmet Sahibi", visible: true },
+    depotName: { label: "Depo", visible: true, filterable: true },
+    A: { label: "Taşınır Listesi", visible: true, filterable: true },
+    B: { label: "Taşınır Tanımı", visible: true, filterable: false },
+    C: { label: "Marka", visible: true, filterable: true },
+    D: { label: "Model", visible: true, filterable: false },
+    E: { label: "Seri No", visible: true, filterable: false },
+    F: { label: "Bütçe Türü", visible: false, filterable: false },
+    G: { label: "Sicil No", visible: false, filterable: false },
+    H: { label: "Künye No", visible: true, filterable: false },
+    I: { label: "Fiyat", visible: true, filterable: false },
+    J: { label: "Zimmet Sahibi", visible: true, filterable: true },
 };
 
-const FILTERABLE_COLUMNS: (keyof typeof ALL_COLUMNS)[] = ["A", "C", "J"];
+const FILTERABLE_COLUMNS = Object.entries(ALL_COLUMNS)
+    .filter(([, val]) => val.filterable)
+    .map(([key]) => key);
 
 
-export function DepotInventoryTable({ data: initialData }: DepotInventoryTableProps) {
+export function DepotInventoryTable({ data: initialData, isGlobal = false }: DepotInventoryTableProps) {
   const { toast } = useToast();
   const [inventory, setInventory] = React.useState(initialData);
   const [searchTerm, setSearchTerm] = React.useState("");
   const [filters, setFilters] = React.useState<Record<string, string>>({});
-  const [columnVisibility, setColumnVisibility] = React.useState<Record<string, boolean>>(
-    Object.fromEntries(Object.entries(ALL_COLUMNS).map(([key, value]) => [key, value.visible]))
+  
+  const initialVisibility = Object.fromEntries(
+      Object.entries(ALL_COLUMNS).map(([key, value]) => [
+          key,
+          key === 'depotName' ? isGlobal : value.visible
+      ])
   );
+  
+  const [columnVisibility, setColumnVisibility] = React.useState<Record<string, boolean>>(initialVisibility);
   const [rowSelection, setRowSelection] = React.useState<Record<string, boolean>>({});
   const [page, setPage] = React.useState(1);
   const [isFormOpen, setIsFormOpen] = React.useState(false);
@@ -279,11 +290,11 @@ export function DepotInventoryTable({ data: initialData }: DepotInventoryTablePr
                 <DropdownMenuSeparator />
                 {FILTERABLE_COLUMNS.map(key => (
                     <DropdownMenuSub key={key}>
-                        <DropdownMenuSubTrigger>{ALL_COLUMNS[key].label}</DropdownMenuSubTrigger>
+                        <DropdownMenuSubTrigger>{ALL_COLUMNS[key as keyof typeof ALL_COLUMNS].label}</DropdownMenuSubTrigger>
                         <DropdownMenuSubContent>
                             <div className="p-2">
                                <Input 
-                                 placeholder={`${ALL_COLUMNS[key].label} için filtrele...`}
+                                 placeholder={`${ALL_COLUMNS[key as keyof typeof ALL_COLUMNS].label} için filtrele...`}
                                  value={filters[key] || ""}
                                  onChange={e => handleFilterChange(key, e.target.value)}
                                />
@@ -302,17 +313,20 @@ export function DepotInventoryTable({ data: initialData }: DepotInventoryTablePr
             <DropdownMenuContent align="end">
               <DropdownMenuLabel>Sütunları Göster/Gizle</DropdownMenuLabel>
               <DropdownMenuSeparator />
-              {Object.entries(ALL_COLUMNS).map(([key, { label }]) => (
-                <DropdownMenuCheckboxItem
-                  key={key}
-                  checked={columnVisibility[key]}
-                  onCheckedChange={(value) =>
-                    setColumnVisibility((prev) => ({ ...prev, [key]: !!value }))
-                  }
-                >
-                  {label}
-                </DropdownMenuCheckboxItem>
-              ))}
+              {Object.entries(ALL_COLUMNS).map(([key, { label }]) => {
+                  if (key === 'depotName' && !isGlobal) return null;
+                  return (
+                    <DropdownMenuCheckboxItem
+                        key={key}
+                        checked={columnVisibility[key]}
+                        onCheckedChange={(value) =>
+                            setColumnVisibility((prev) => ({ ...prev, [key]: !!value }))
+                        }
+                        >
+                        {label}
+                    </DropdownMenuCheckboxItem>
+                  )
+              })}
             </DropdownMenuContent>
           </DropdownMenu>
            {activeFilterCount > 0 && <Button variant="ghost" onClick={clearAllFilters}>Filtreleri Temizle</Button>}
@@ -396,9 +410,19 @@ export function DepotInventoryTable({ data: initialData }: DepotInventoryTablePr
                       aria-label="Satırı seç"
                     />
                   </TableCell>
-                  {visibleColumns.map(key => (
-                     <TableCell key={key}>{item[key as keyof InventoryItem]}</TableCell>
-                  ))}
+                  {visibleColumns.map(key => {
+                     const cellValue = item[key as keyof InventoryItem];
+                     if (key === 'depotName') {
+                         return (
+                             <TableCell key={key}>
+                                 <Link href={`/depots/${item.depotId}`} className="hover:underline text-primary">
+                                    {cellValue}
+                                 </Link>
+                             </TableCell>
+                         );
+                     }
+                     return <TableCell key={key}>{cellValue}</TableCell>
+                  })}
                   <TableCell className="text-right">
                      <AlertDialog open={itemToDelete === item.id} onOpenChange={(open) => !open && setItemToDelete(null)}>
                         <DropdownMenu>
@@ -456,11 +480,8 @@ export function DepotInventoryTable({ data: initialData }: DepotInventoryTablePr
           {selectedRowCount} / {filteredData.length} satır seçildi.
         </div>
         <div className="flex items-center space-x-6 lg:space-x-8">
-          <div className="flex items-center space-x-2">
-            <p className="text-sm font-medium">Sayfa</p>
-            <p className="text-sm font-medium">
-              {page} / {totalPages}
-            </p>
+          <div className="flex w-[100px] items-center justify-center text-sm font-medium">
+            Sayfa {page} / {totalPages}
           </div>
           <div className="flex items-center space-x-2">
             <Button
@@ -485,7 +506,7 @@ export function DepotInventoryTable({ data: initialData }: DepotInventoryTablePr
               variant="outline"
               className="h-8 w-8 p-0"
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              disabled={page === totalPages}
+              disabled={page === totalPages || totalPages === 0}
             >
               <span className="sr-only">Sonraki sayfa</span>
               <ChevronRight className="h-4 w-4" />
@@ -494,7 +515,7 @@ export function DepotInventoryTable({ data: initialData }: DepotInventoryTablePr
               variant="outline"
               className="hidden h-8 w-8 p-0 lg:flex"
               onClick={() => setPage(totalPages)}
-              disabled={page === totalPages}
+              disabled={page === totalPages || totalPages === 0}
             >
               <span className="sr-only">Son sayfa</span>
               <ChevronsRight className="h-4 w-4" />

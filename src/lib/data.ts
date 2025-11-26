@@ -29,8 +29,11 @@ function generateInventoryItems(count: number): InventoryItem[] {
   const items: InventoryItem[] = [];
   for (let i = 0; i < count; i++) {
     const sample = sampleItems[i % sampleItems.length];
+    const depot = DEPOTS[i % DEPOTS.length];
     items.push({
       id: `item-${i + 1}`,
+      depotId: depot.id,
+      depotName: depot.name,
       A: sample.A,
       B: sample.B,
       C: sample.C,

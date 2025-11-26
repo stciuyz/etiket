@@ -18,6 +18,8 @@ import type { InventoryItem } from "@/lib/types";
 
 const formSchema = z.object({
   id: z.string(),
+  depotId: z.string(),
+  depotName: z.string(),
   A: z.string().min(1, "Taşınır listesi gereklidir."),
   B: z.string().min(1, "Taşınır tanımı gereklidir."),
   C: z.string().min(1, "Marka gereklidir."),
@@ -41,6 +43,8 @@ export function InventoryItemForm({ item, onSubmit, onCancel }: InventoryItemFor
     resolver: zodResolver(formSchema),
     defaultValues: item || {
       id: `item-${Date.now()}`,
+      depotId: 'depot-1', // Default or should be passed in
+      depotName: 'Ankara Merkez Depo', // Default or should be passed in
       A: "",
       B: "",
       C: "",

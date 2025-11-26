@@ -21,7 +21,7 @@ export default function DepotDetailPage({
   }
 
   // In a real app, you would fetch items for this specific depot
-  const items = INVENTORY_ITEMS;
+  const items = INVENTORY_ITEMS.filter(item => item.depotId === params.depotId);
 
   return (
     <Card>

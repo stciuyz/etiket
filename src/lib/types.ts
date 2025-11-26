@@ -7,6 +7,8 @@ export type Depot = {
 
 export type InventoryItem = {
   id: string;
+  depotId: string;
+  depotName: string;
   A: string; // Taşınır Listesi
   B: string; // Taşınır Tanımı
   C: string; // Marka

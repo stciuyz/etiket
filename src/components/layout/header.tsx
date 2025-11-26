@@ -26,11 +26,10 @@ export function Header() {
   const userAvatar = PlaceHolderImages.find((img) => img.id === "user-avatar");
   
   const getPageTitle = () => {
-    if (pathname === '/dashboard') return "Dashboard";
     const depotMatch = pathname.match(/^\/depots\/(.+)$/);
     if (depotMatch) return "Depo Detayı";
     
-    const navItem = NAV_ITEMS.find(item => pathname.startsWith(item.href));
+    const navItem = NAV_ITEMS.find(item => item.href === pathname);
     return navItem ? navItem.label : "InventoryFlow";
   };
   
